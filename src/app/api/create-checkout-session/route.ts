@@ -38,6 +38,12 @@ const PROGRAMS = {
     mode: "subscription",
     returnPath: "/programs",
   },
+  "strong-fueled": {
+    name: "The Strong and Fueled Method",
+    priceEnv: "STRIPE_PRICE_STRONG_AND_FUELED_CHALLENGE",
+    mode: "payment",
+    returnPath: "/challenge",
+  },
 } as const;
 
 type ProgramId = keyof typeof PROGRAMS;
@@ -47,6 +53,7 @@ interface CheckoutBody {
   name?: string;
   email?: string;
   dueDate?: string;
+  deliveryDate?: string;
   deliveryDates?: string[];
   kidAges?: string[];
   ttcNotes?: string;
@@ -121,6 +128,16 @@ function validateDetails(body: CheckoutBody): string | null {
     }
   }
 
+  if (body.programId === "strong-fueled") {
+    if (!body.deliveryDate || !isValidDate(body.deliveryDate)) {
+      return "A valid date of most recent birth/delivery is required";
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    if (body.deliveryDate > today) {
+      return "The birth/delivery date must be today or earlier";
+    }
+  }
+
   return null;
 }
 
@@ -136,6 +153,8 @@ function intakeDetailsFor(body: CheckoutBody) {
       return { ttcNotes: body.ttcNotes!.trim() };
     case "one-on-one":
       return { goals: body.goals!.trim() };
+    case "strong-fueled":
+      return { deliveryDate: body.deliveryDate };
     default:
       return {};
   }
@@ -217,7 +236,9 @@ export async function POST(request: NextRequest) {
       client_reference_id: intake.id,
       line_items: [{ price: priceId, quantity: 1 }],
       metadata,
-      subscription_data: { trial_period_days: 7, metadata },
+      ...(program.mode === "subscription"
+        ? { subscription_data: { trial_period_days: 7, metadata } }
+        : { payment_intent_data: { metadata } }),
       return_url: `${origin}${program.returnPath}?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
     });
 

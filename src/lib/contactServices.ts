@@ -5,7 +5,7 @@ export const CONTACT_SERVICES = [
   { value: "moms-any-phase", label: '"Start with Strength" program for moms in any phase of life' },
   { value: "pregnancy-prep", label: "Strong Mom Pregnancy Prep" },
   { value: "one-on-one", label: "Custom Programming" },
-  { value: "new-year-kickoff", label: "New Year Kickoff Challenge" },
+  { value: "strong-fueled", label: "The Strong and Fueled Method" },
   { value: "free-resources", label: "Free resources" },
   { value: "general", label: "General question" },
 ] as const;
