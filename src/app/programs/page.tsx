@@ -179,14 +179,19 @@ export default function ProgramsPage({
               Current or Upcoming Challenges
             </p>
             <h2 className="font-cormorant text-section-mobile md:text-4xl font-semibold text-olive mb-3">
-              Coming Soon: New Year Kickoff Challenge
+              The Strong and Fueled Method
             </h2>
-            <p className="font-inter text-olive/80 leading-relaxed max-w-3xl">
-              Details and signup will be posted when the challenge opens.
+            <p className="mb-4 inline-block rounded-full bg-terracotta px-3 py-1 font-inter text-xs font-medium uppercase tracking-wide text-white">
+              Begins January 18, 2027
+            </p>
+            <p className="font-inter text-olive/80 leading-relaxed mb-6 max-w-3xl">
+              An 8-week nutrition coaching and strength group program designed
+              for postpartum moms. Created by a Registered Dietitian and Doctor
+              of Physical Therapy.
             </p>
             <div className="mt-8">
-              <Button href="/challenge" variant="secondary">
-                View the challenge page
+              <Button href="/challenge" variant="primary">
+                View the challenge and sign up
               </Button>
             </div>
           </div>

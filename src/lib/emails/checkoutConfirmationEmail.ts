@@ -3,6 +3,7 @@ interface CheckoutConfirmationEmailProps {
   programName: string;
   orderNumber: string;
   formDetailsHtml: string;
+  nextSteps?: string;
 }
 
 const colors = {
@@ -27,6 +28,7 @@ export function buildCheckoutConfirmationEmailHtml({
   programName,
   orderNumber,
   formDetailsHtml,
+  nextSteps = "Look out for an invite to the TrainHeroic app within 24 hours — that is where you will access your program.",
 }: CheckoutConfirmationEmailProps): string {
   return `
 <!DOCTYPE html>
@@ -81,7 +83,7 @@ export function buildCheckoutConfirmationEmailHtml({
               </div>
 
               <p style="margin:0 0 16px;font-family:Arial,sans-serif;font-size:15px;color:${colors.olive};line-height:1.7;">
-                Look out for an invite to the TrainHeroic app within 24 hours — that is where you will access your program.
+                ${escapeHtml(nextSteps)}
               </p>
 
               <p style="margin:0 0 24px;font-family:Arial,sans-serif;font-size:15px;color:${colors.olive};line-height:1.7;">

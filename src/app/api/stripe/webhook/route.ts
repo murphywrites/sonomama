@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import Stripe from "stripe";
+import { STRONG_FUELED_CHALLENGE } from "@/lib/challenge";
 import { buildCheckoutConfirmationEmailHtml } from "@/lib/emails/checkoutConfirmationEmail";
 import { createServerClient } from "@/lib/supabase-server";
 
@@ -14,16 +15,18 @@ const PROGRAM_NAMES: Record<string, string> = {
   "one-on-one": "Custom Programming",
   // Completed Fall Strong Mom Challenge payments still email under the original name.
   "fall-challenge": "Fall Strong Mom Challenge",
+  "strong-fueled": STRONG_FUELED_CHALLENGE.name,
 };
 
 interface IntakeRecord {
   id: string;
-  checkout_session_id: string;
+  checkout_session_id: string | null;
   program_id: string;
   name: string;
   email: string;
   intake_details: {
     dueDate?: string;
+    deliveryDate?: string;
     deliveryDates?: string[];
     kidAges?: string[];
     ttcNotes?: string;
@@ -60,6 +63,11 @@ function intakeDetailsHtml(intake: IntakeRecord): string {
       `<p style="margin:0 0 8px;"><strong>Upcoming due date:</strong> ${escapeHtml(formatDate(details.dueDate))}</p>`
     );
   }
+  if (details.deliveryDate) {
+    lines.push(
+      `<p style="margin:0 0 8px;"><strong>Most recent birth/delivery:</strong> ${escapeHtml(formatDate(details.deliveryDate))}</p>`
+    );
+  }
   if (details.deliveryDates?.length) {
     const dates = details.deliveryDates.map(formatDate).join(", ");
     lines.push(
@@ -91,9 +99,21 @@ function stripeId(
   return typeof value === "string" ? value : value?.id ?? null;
 }
 
+function paymentLinkId(
+  value: Stripe.Checkout.Session["payment_link"]
+): string | null {
+  return typeof value === "string" ? value : value?.id ?? null;
+}
+
 async function handleSuccessfulCheckout(session: Stripe.Checkout.Session) {
   const intakeId = session.client_reference_id;
   if (!intakeId) {
+    if (paymentLinkId(session.payment_link) === STRONG_FUELED_CHALLENGE.paymentLinkId) {
+      console.error(
+        `Strong and Fueled payment ${session.id} is missing an intake reference`
+      );
+      return;
+    }
     throw new Error(`Checkout Session ${session.id} has no intake reference`);
   }
 
@@ -111,7 +131,10 @@ async function handleSuccessfulCheckout(session: Stripe.Checkout.Session) {
   }
 
   const intake = data as IntakeRecord;
-  if (intake.checkout_session_id !== session.id) {
+  if (
+    intake.checkout_session_id &&
+    intake.checkout_session_id !== session.id
+  ) {
     throw new Error(`Checkout Session does not match intake ${intakeId}`);
   }
 
@@ -122,6 +145,7 @@ async function handleSuccessfulCheckout(session: Stripe.Checkout.Session) {
     .from("program_checkout_intakes")
     .update({
       status: "paid",
+      checkout_session_id: session.id,
       stripe_customer_id: customerId,
       stripe_subscription_id: subscriptionId,
       stripe_payment_intent_id: paymentIntentId,
@@ -193,6 +217,10 @@ async function handleSuccessfulCheckout(session: Stripe.Checkout.Session) {
           programName,
           orderNumber,
           formDetailsHtml,
+          nextSteps:
+            intake.program_id === STRONG_FUELED_CHALLENGE.id
+              ? `The program begins ${STRONG_FUELED_CHALLENGE.startDateLabel}. Erin and Heather will follow up with access details, live call information, and next steps.`
+              : undefined,
         }),
       },
       { idempotencyKey: `program-checkout-customer/${session.id}` }
